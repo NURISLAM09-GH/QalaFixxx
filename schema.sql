@@ -1,0 +1,12 @@
+CREATE TABLE IF NOT EXISTS users (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    login VARCHAR(32) NOT NULL UNIQUE CHECK (login ~ '^[a-z0-9_.-]{3,32}$'),
+    password_hash TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+ALTER TABLE users
+    ADD COLUMN IF NOT EXISTS age SMALLINT CHECK (age BETWEEN 16 AND 120),
+    ADD COLUMN IF NOT EXISTS phone VARCHAR(12) CHECK (phone ~ '^[+]7[0-9]{10}$'),
+    ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT 'resident'
+        CHECK (role IN ('resident', 'admin', 'worker'));

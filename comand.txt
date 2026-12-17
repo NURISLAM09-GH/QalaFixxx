@@ -1,0 +1,3 @@
+.\.venv\Scripts\python.exe -m flask --app app set-role turgyn resident
+.\.venv\Scripts\python.exe -m flask --app app set-role admin_qf admin
+.\.venv\Scripts\python.exe -m flask --app app set-role worker_qf worker
