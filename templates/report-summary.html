@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% block title %}Өтінімдер жиынтығы · QalaFix{% endblock %}
+{% block content %}
+<h1>Өтінімдер жиынтығы</h1>
+<p><a href="{{ url_for('reports') }}">Мәселелерді басқаруға қайту</a></p>
+<section class="stats" aria-label="Өтінімдердің күй бойынша саны">
+    <article><strong>{{ total }}</strong>Барлығы</article>
+    {% for status, count in counts.items() %}
+    <article><strong>{{ count }}</strong>{{ status }}</article>
+    {% endfor %}
+</section>
+{% endblock %}

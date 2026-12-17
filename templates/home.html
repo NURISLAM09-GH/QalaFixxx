@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="hero">
+<small>QalaFix · {{ session["login"] }}</small>
+<h1>Қаланы бірге жақсартайық!</h1>
+<p>Қалалық мәселелерді тіркеуге және бақылауға арналған платформа.</p>
+<a class="button" href="{{ url_for('reports', _anchor='add-report') }}">+ Мәселені тіркеу</a>
+<p><a href="{{ url_for('reports', scope='mine', _anchor='report-list') }}">Менің өтінімдерім</a> ·
+<a href="{{ url_for('reports', scope='following', _anchor='report-list') }}">Бақылаудағы өтінімдер</a> ·
+<a href="{{ url_for('reports', scope='updates', _anchor='report-list') }}">Жаңа өзгерістер</a></p>
+</section>
+<section class="stats">
+<article>
+<strong>{{ rows|length }}</strong>Барлығы</article>
+<article>
+<strong>{{ done }}</strong>Шешілді</article>
+<article>
+<strong>{{ rows|length-done }}</strong>Белсенді</article>
+</section>
+<h2>Қалай жұмыс істейді?</h2>
+<section class="stats">
+<article>01 · Мәселені анықтаңыз</article>
+<article>02 · Ақпаратты тіркеңіз</article>
+<article>03 · Тізімнен бақылаңыз</article>
+</section>
+{% endblock %}
+

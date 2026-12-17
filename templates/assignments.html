@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% block title %}Хабарламалар · QalaFix{% endblock %}
+{% block head %}{% include 'map-assets.html' %}{% endblock %}
+{% block content %}
+<h1>Хабарламалар</h1>
+{% for category, message in get_flashed_messages(with_categories=true) %}
+<p class="notice {{ 'error' if category == 'error' else 'success' }}" role="status">{{ message }}</p>
+{% endfor %}
+{% for r in rows %}
+<details class="report" id="report-{{ r.id }}"{% if opened == r.id %} open{% endif %}>
+    <summary>{{ r.title }} · {{ 'Фото жіберілді' if r.submitted and r.status != resolved else r.status }}</summary>
+    <div class="report-detail">
+        <p>{{ r.category }} · {{ r.address }}</p>
+        <p class="report-description">{{ r.description }}</p>
+        {% if r.latitude is not none and r.longitude is not none %}
+        <p>Координаттар: {{ r.latitude }}, {{ r.longitude }}</p>
+        <div class="report-map saved-report-map" role="region" aria-label="Мәселенің картадағы орны"
+             data-latitude="{{ r.latitude }}" data-longitude="{{ r.longitude }}" hidden></div>
+        <p><a href="https://www.openstreetmap.org/?mlat={{ r.latitude }}&amp;mlon={{ r.longitude }}#map=18/{{ r.latitude }}/{{ r.longitude }}">OpenStreetMap сайтында ашу</a></p>
+        {% endif %}
+        {% if r.has_photo %}
+        <img loading="lazy" src="{{ url_for('photo', report_id=r.id) }}" alt="Тіркелген мәселенің фотосы">
+        {% endif %}
+        {% if r.submitted %}
+        <p>{{ 'Әкімшіге жіберілген фото' if r.status == resolved else 'Фото жіберілді. Әкімшінің растауы күтілуде.' }}</p>
+        <img loading="lazy" src="{{ url_for('photo', report_id=r.id, proof=true) }}" alt="Орындалған жұмыстың фотосы">
+        {% elif r.status != resolved %}
+        <form method="post" enctype="multipart/form-data" action="{{ url_for('complete_assignment', report_id=r.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <label>Орындалған жұмыстың фотосы (5 МБ-қа дейін)
+                <input name="proof" type="file" accept="image/jpeg,image/png,image/webp" required>
+            </label>
+            <button type="submit" data-pending-label="Фото жіберілуде…">Орындалды · фото жіберу</button>
+        </form>
+        {% endif %}
+    </div>
+</details>
+{% else %}
+<p>Сізге әлі тапсырма жіберілген жоқ.</p>
+{% endfor %}
+{% endblock %}

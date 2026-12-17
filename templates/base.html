@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="kk">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}QalaFix{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="{{ url_for('static', filename='form-feedback.js') }}" defer></script>
+    {% block head %}{% endblock %}
+</head>
+<body>
+    <header>
+        <a class="logo" href="{{ url_for('home') }}">QalaFix</a>
+        {% if session.get('user_id') %}
+        <nav aria-label="Негізгі мәзір">
+            {% if g.role == 'worker' %}
+            <a href="{{ url_for('assignments') }}"{% if request.endpoint == 'assignments' %} aria-current="page"{% endif %}>Хабарламалар</a>
+            {% else %}
+            {% if g.role == 'resident' %}<a href="{{ url_for('home') }}"{% if request.endpoint == 'home' %} aria-current="page"{% endif %}>Басты бет</a>{% endif %}
+            <a href="{{ url_for('reports') }}"{% if request.endpoint in ('reports', 'add') %} aria-current="page"{% endif %}>{{ 'Мәселелерді басқару' if g.role == 'admin' else 'Мәселелер' }}</a>
+            <a href="{{ url_for('report_map') }}"{% if request.endpoint == 'report_map' %} aria-current="page"{% endif %}>Карта</a>
+            {% endif %}
+            <form class="logout" method="post" action="{{ url_for('logout') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <button type="submit">Шығу</button>
+            </form>
+        </nav>
+        {% endif %}
+    </header>
+    <main>{% block content %}{% endblock %}</main>
+    <footer>QalaFix · Қалалық мәселелерді тіркеу</footer>
+</body>
+</html>

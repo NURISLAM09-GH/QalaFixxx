@@ -1,0 +1,55 @@
+<section aria-labelledby="add-report">
+    <h2 id="add-report">Мәселе қосу</h2>
+    <form id="report-draft" data-similar-url="{{ url_for('similar_reports') }}" method="post" enctype="multipart/form-data" action="{{ url_for('reports', _anchor='add-report') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        {% if error %}<p role="alert" class="notice error">{{ error }}</p>{% endif %}
+        <p class="form-hint">* Міндетті өрістер</p>
+        <label>Мәселенің атауы *
+            <input name="title" value="{{ draft.title }}" required maxlength="150" pattern=".*\S.*" placeholder="Мысалы, жолдағы шұңқыр">
+        </label>
+        <label>Санаты *
+            <select name="category" required>
+                <option value=""{% if draft.category not in categories %} selected{% endif %}>Санатты таңдаңыз</option>
+                {% for category in categories %}
+                <option value="{{ category }}"{% if category == draft.category %} selected{% endif %}>{{ category }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label>Мекенжайы *
+            <input name="address" value="{{ draft.address }}" required maxlength="200" pattern=".*\S.*" placeholder="Мысалы, Абай көшесі, 25">
+        </label>
+        <div id="similar-reports" class="similar-reports" aria-live="polite" hidden></div>
+        <div id="report-location" hidden>
+            <p>Мәселенің орнын картадан таңдауға болады. Белгі жүйеге кірген тұрғындарға көрінеді.</p>
+            <input type="hidden" name="latitude" value="{{ draft.latitude }}">
+            <input type="hidden" name="longitude" value="{{ draft.longitude }}">
+            <div class="map-actions">
+                <button type="button" id="pick-report-location" aria-controls="location-picker" aria-expanded="false" hidden>Картадан таңдау</button>
+                <button type="button" id="locate-report">Қазіргі орынды қосу</button>
+                <button type="button" id="clear-location">Координаттарды өшіру</button>
+            </div>
+            <div id="location-picker" hidden>
+                <p>Картадағы нүктені басыңыз немесе картаны жылжытып, ортасын таңдаңыз.</p>
+                <div id="location-map" class="report-map" role="region" aria-label="Мәселенің орнын таңдау картасы"></div>
+                <button type="button" id="use-map-center">Карта ортасын таңдау</button>
+            </div>
+            <p id="location-status" role="status"></p>
+        </div>
+        <label>Сипаттамасы *
+            <textarea name="description" required maxlength="1000" placeholder="Мәселе қай жерде және неден байқалады?">{{ draft.description }}</textarea>
+        </label>
+        <label>Фото (міндетті емес, 5 МБ-қа дейін)
+            <input name="photo" type="file" accept="image/jpeg,image/png,image/webp">
+        </label>
+        <button type="submit" data-pending-label="Өтінім жіберілуде…">Мәселені жіберу</button>
+        <div id="report-draft-tools" data-account="{{ session['user_id'] }}" hidden>
+            <p class="form-hint">Нобай осы браузерде сақталады. Фото бөлек таңдалады.</p>
+            <div class="map-actions">
+                <button type="button" data-draft-save>Нобайды сақтау</button>
+                <button type="button" data-draft-restore>Нобайды ашу</button>
+                <button type="button" data-draft-clear>Нобайды өшіру</button>
+            </div>
+            <p role="status" data-draft-message></p>
+        </div>
+    </form>
+</section>

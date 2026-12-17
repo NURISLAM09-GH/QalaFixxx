@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% block title %}Карта · QalaFix{% endblock %}
+{% block head %}
+    {% include 'map-assets.html' %}
+    <script src="{{ url_for('static', filename='reports-map.js') }}" defer></script>
+{% endblock %}
+{% block content %}
+<h1>Мәселелер картасы</h1>
+{% if g.role == 'resident' %}<p><a href="{{ url_for('reports', _anchor='add-report') }}">Мәселе қосу</a></p>{% endif %}
+<form method="get" action="{{ url_for('report_map') }}" class="search">
+    <label>Мәселенің күйі
+        <select name="status">
+            <option value="">Барлық күй</option>
+            {% for status in statuses %}
+            <option value="{{ status }}"{% if status == selected_status %} selected{% endif %}>{{ status }}</option>
+            {% endfor %}
+        </select>
+    </label>
+    <label>Санат
+        <select name="category">
+            <option value="">Барлық санат</option>
+            {% for category in categories %}
+            <option value="{{ category }}"{% if category == selected_category %} selected{% endif %}>{{ category }}</option>
+            {% endfor %}
+        </select>
+    </label>
+    <button type="submit">Сүзу</button>
+    {% if selected_status or selected_category %}<a href="{{ url_for('report_map') }}">Сүзгіні тазарту</a>{% endif %}
+</form>
+<div class="report-map city-map" id="reports-map" role="region" aria-label="Тіркелген мәселелер картасы" hidden></div>
+<h2>Картада белгіленген мәселелер</h2>
+<div class="map-status-columns{% if selected_status %} map-status-filtered{% endif %}" id="mapped-reports">
+    {% for status, rows in columns.items() %}
+    <section class="map-status-column" aria-labelledby="map-status-{{ loop.index }}" data-status="{{ status }}">
+        <h3 id="map-status-{{ loop.index }}">{{ status }} <span>({{ rows|length }})</span></h3>
+        {% if rows %}
+        <ul>
+            {% for row in rows %}
+            <li data-latitude="{{ row.latitude }}" data-longitude="{{ row.longitude }}"{% if row.id == focused %} data-focused{% endif %}>
+                <a href="{{ url_for('reports', opened=row.id, _anchor='report-' ~ row.id) }}">{{ row.title }}</a>
+                <p class="map-report-address">{{ row.address }}</p>
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <p>Бұл күйде мәселе жоқ.</p>
+        {% endif %}
+    </section>
+    {% endfor %}
+</div>
+{% endblock %}

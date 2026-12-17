@@ -1,0 +1,182 @@
+{% extends 'base.html' %}
+{% block head %}{% include 'map-assets.html' %}{% endblock %}
+{% macro return_fields() %}
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<input type="hidden" name="q" value="{{ q }}">
+<input type="hidden" name="category" value="{{ selected_category }}">
+<input type="hidden" name="status" value="{{ selected_status }}">
+<input type="hidden" name="sort" value="{{ selected_sort }}">
+<input type="hidden" name="scope" value="{{ selected_scope }}">
+{% endmacro %}
+{% block content %}
+<h1>{{ 'Мәселелерді басқару' if g.role == 'admin' else 'Мәселелер' }}</h1>
+{% if g.role == 'admin' %}
+<div class="map-actions">
+    <a class="button" href="{{ url_for('report_summary') }}">Өтінімдер жиынтығы</a>
+    <a class="button" href="{{ url_for('export_reports') }}">Барлық өтінімді CSV түрінде жүктеу</a>
+</div>
+{% endif %}
+<div{% if g.role == 'resident' %} class="reports-layout"{% endif %}>
+{% if g.role == 'resident' %}{% include 'add.html' %}{% endif %}
+<section aria-labelledby="report-list">
+<h2 id="report-list">Тіркелген мәселелер</h2>
+{% for category, message in get_flashed_messages(with_categories=true) %}
+<p role="{{ 'alert' if category == 'error' else 'status' }}" class="notice {{ 'error' if category == 'error' else 'success' }}">{{ message }}</p>
+{% endfor %}
+<form class="search" method="get">
+{% if g.role == 'resident' %}
+<select name="scope" aria-label="Өтінімдер тізімі">
+<option value="">Барлық өтінімдер</option>
+<option value="mine" {% if selected_scope == 'mine' %}selected{% endif %}>Менің өтінімдерім</option>
+<option value="following" {% if selected_scope == 'following' %}selected{% endif %}>Бақылаудағы өтінімдер</option>
+<option value="updates" {% if selected_scope == 'updates' %}selected{% endif %}>Жаңа өзгерістер</option>
+</select>
+{% endif %}
+<input aria-label="Атауы немесе мекенжайы" name="q" value="{{ q }}" placeholder="Атауы немесе мекенжайы">
+<select name="category" aria-label="Мәселе санаты">
+<option value="">Барлық санат</option>
+{% for category in categories %}
+<option value="{{ category }}" {% if category == selected_category %}selected{% endif %}>{{ category }}</option>
+{% endfor %}
+</select>
+<select name="status" aria-label="Мәселе күйі">
+<option value="">Барлық күй</option>
+{% for status in statuses %}
+<option {% if status == selected_status %}selected{% endif %}>{{ status }}</option>
+{% endfor %}
+</select>
+<select name="sort" aria-label="Сұрыптау">
+<option value="">Алдымен жаңалары</option>
+<option value="support" {% if selected_sort %}selected{% endif %}>Қолдау саны бойынша</option>
+</select>
+<button type="submit">Қолдану</button>
+{% if q or selected_category or selected_status or selected_sort or selected_scope %}<a href="{{ url_for('reports') }}">Тазарту</a>{% endif %}
+</form>
+{% if invalid_category %}<p role="status">Санат жарамсыз. Іздеу санатсыз орындалды.</p>{% endif %}
+{% if invalid_status %}<p role="status">Күй жарамсыз. Іздеу күй сүзгісінсіз орындалды.</p>{% endif %}
+<p role="status">Табылған мәселелер саны: {{ rows|length }}</p>
+{% for r in rows %}
+<details class="report" id="report-{{ r.id }}" {% if opened == r.id %}open{% endif %}>
+    <summary>
+        <span>
+            {{ r.title }}{% if r.updates %} · {{ r.updates }} жаңа өзгеріс{% endif %}{% if g.role == 'admin' and r.has_completion_photo and r.status != statuses[2] %} · Фото жіберілді{% endif %}
+            {% if g.role == 'resident' %}<small class="report-support-count">{{ r.support_count }} адам қолдады</small>{% endif %}
+        </span>
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none"
+             stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/>
+            <circle cx="12" cy="12" r="2.5"/>
+        </svg>
+    </summary>
+    <div class="report-detail">
+        <small>{{ r.category }} · №{{ r.id }}</small>
+        <p>{{ r.address }}</p>
+        {% if r.latitude is not none and r.longitude is not none %}
+        <div class="report-map saved-report-map" role="region" aria-label="Мәселенің картадағы орны"
+             data-latitude="{{ r.latitude }}" data-longitude="{{ r.longitude }}" hidden></div>
+        <p><a href="{{ url_for('report_map', report=r.id) }}">Мәселелер картасында ашу</a> ·
+           <a href="https://www.openstreetmap.org/?mlat={{ r.latitude }}&amp;mlon={{ r.longitude }}#map=18/{{ r.latitude }}/{{ r.longitude }}">OpenStreetMap</a></p>
+        {% endif %}
+        <p>
+            <a data-report-link href="{{ url_for('reports', opened=r.id, _anchor='report-' ~ r.id) }}">Өтінім сілтемесі</a>
+            <button type="button" data-copy-report-link hidden>Сілтемені көшіру</button>
+            <span role="status" data-copy-status></span>
+        </p>
+        <p class="report-description">{{ r.description }}</p>
+        {% if r.has_photo %}
+        <img loading="lazy" src="{{ url_for('photo', report_id=r.id) }}" alt="{{ r.title }}">
+        {% endif %}
+        <p>Күйі · {{ r.status }}</p>
+        {% if g.role == 'resident' %}
+        {% if r.owner_id != session.get("user_id") %}
+        <div class="support-panel">
+            <form method="post" action="{{ url_for('report_support', report_id=r.id) }}">
+                {{ return_fields() }}
+                <button type="submit" name="action" value="{{ 'remove' if r.supported else 'add' }}">
+                    {{ 'Қолдауды алып тастау' if r.supported else 'Қолдаймын' }}
+                </button>
+            </form>
+        </div>
+        {% endif %}
+        <form method="post" action="{{ url_for('follow_report', report_id=r.id) }}">
+            {{ return_fields() }}
+            <button type="submit" name="action" value="{{ 'remove' if r.followed else 'add' }}">
+                {{ 'Бақылауды тоқтату' if r.followed else 'Күйін бақылау' }}
+            </button>
+            {% if r.updates and history[r.id] %}
+            <input type="hidden" name="seen_event" value="{{ history[r.id][0].id }}">
+            <button type="submit" name="action" value="read">Оқылды деп белгілеу</button>
+            {% endif %}
+        </form>
+        {% endif %}
+        <h3>Күй тарихы</h3>
+        <ol class="timeline">
+            {% for event in history[r.id] %}
+            <li>
+                {% if event.previous_status %}{{ event.previous_status }} → {% endif %}<b>{{ event.new_status }}</b>
+                <time datetime="{{ event.local_time.replace(' ', 'T') }}+05:00">{{ event.local_time[:16] }} (UTC+5)</time>
+            </li>
+            {% else %}
+            <li>Бұл өтінімнің күй тарихы әлі жазылмаған.</li>
+            {% endfor %}
+        </ol>
+        {% if g.role == 'admin' %}
+        {% if r.has_completion_photo %}
+        <h3>Орындаушы жіберген фото</h3>
+        <img loading="lazy" src="{{ url_for('photo', report_id=r.id, proof=true) }}" alt="Орындалған жұмыстың фотосы">
+        {% if r.status != statuses[2] %}
+        <form method="post" action="{{ url_for('update_status', report_id=r.id) }}">
+            {{ return_fields() }}
+            <button type="submit" name="new_status" value="{{ statuses[2] }}">Шешілді деп растау</button>
+        </form>
+        {% endif %}
+        {% endif %}
+        {% if r.assignee_id %}
+        {% set assigned = workers|selectattr('0', 'equalto', r.assignee_id)|first|default(none) %}
+        <p>Орындаушы · {{ assigned[1] if assigned else 'Қолжетімсіз' }}</p>
+        {% endif %}
+        {% if r.status != statuses[2] and not r.has_completion_photo %}
+        {% if workers %}
+        <form class="status-form" method="post" action="{{ url_for('assign_report', report_id=r.id) }}">
+            {{ return_fields() }}
+            <label>Орындаушы
+                <select name="assignee_id" required>
+                    <option value="">Орындаушыны таңдаңыз</option>
+                    {% for id, login in workers %}
+                    <option value="{{ id }}"{% if id == r.assignee_id %} selected{% endif %}>{{ login }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <button type="submit">Орындаушыға жіберу</button>
+        </form>
+        {% else %}
+        <p>Орындаушы тіркелгісі әлі қосылмаған.</p>
+        {% endif %}
+        {% endif %}
+        <form class="status-form" method="post" action="{{ url_for('update_status', report_id=r.id) }}">
+            {{ return_fields() }}
+            <label>Жаңа күй
+                <select name="new_status">
+                    {% for status in statuses %}
+                    <option {% if status == r.status %}selected{% endif %}>{{ status }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <button type="submit">Күйді сақтау</button>
+        </form>
+        {% endif %}
+    </div>
+</details>
+{% else %}
+<article>Мәселелер табылмады.</article>
+{% endfor %}
+</section>
+</div>
+<script src="{{ url_for('static', filename='copy-report-link.js') }}" defer></script>
+{% if g.role == 'resident' %}
+<script src="{{ url_for('static', filename='similar-reports.js') }}" defer></script>
+<script src="{{ url_for('static', filename='report-location.js') }}" defer></script>
+<script src="{{ url_for('static', filename='save-report-draft.js') }}" defer></script>
+{% endif %}
+{% endblock %}
+
